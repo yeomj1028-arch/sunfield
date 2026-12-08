@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>햇살 들판 — 3D 액션 로그라이크</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "./lib/three/three.module.js", "three/addons/": "./lib/three/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="dmg"></div>
+<div id="flash"></div>
+
+<!-- HUD -->
+<div id="hud" class="screen">
+  <div class="hud-tl">
+    <div class="hud-name"><span id="h-hero">기사</span> <span class="lv">Lv.<b id="h-lv">1</b></span></div>
+    <div class="bar hp"><i id="h-hpfill"></i><span id="h-hp">100 / 100</span></div>
+    <div class="row">
+      <div class="bar gauge"><i id="h-gauge"></i><span id="h-gaugetxt">필살 0%</span></div>
+      <div id="h-dash" class="pips"></div>
+      <div id="h-special" class="cd">특수</div>
+    </div>
+    <div id="h-boons" class="boons"></div>
+  </div>
+  <div class="hud-tr">
+    <div class="room" id="h-room">방 1 / 10</div>
+    <div class="small"><span id="h-time">0:00</span> · 처치 <b id="h-kills">0</b></div>
+    <div id="h-weapons" class="weapons"></div>
+  </div>
+  <div class="xpbar"><i id="h-xp"></i></div>
+  <div id="bossbar" class="hidden"><div class="bname" id="b-name"></div><div class="bbar"><i id="b-fill"></i></div></div>
+  <div id="keyhint">WASD 이동 · 좌클릭 공격 · 우클릭 특수 · Space 대시 · Q 필살 · Esc 일시정지</div>
+</div>
+
+<div id="toast"><div class="t1"></div><div class="t2"></div></div>
+
+<!-- 로딩 -->
+<div id="loading" class="screen show">
+  <div class="logo">햇살 들판</div>
+  <div class="loadbar"><i id="loadfill"></i></div>
+  <div class="small" id="loadtxt">초원을 준비하는 중… 0%</div>
+</div>
+
+<!-- 타이틀 -->
+<div id="title" class="screen">
+  <div class="title-box">
+    <div class="logo big">햇살 들판</div>
+    <div class="sub">SUNFIELD · 해골 군단에게서 초원을 되찾아라</div>
+    <button class="btn primary" id="btn-start">모험 시작</button>
+    <button class="btn" id="btn-help">조작법</button>
+    <div id="help" class="help hidden">
+      <p><b>이동</b> WASD / 방향키 · <b>조준</b> 마우스</p>
+      <p><b>공격</b> 좌클릭(누르고 있으면 연속) · <b>특수</b> 우클릭 / E</p>
+      <p><b>대시</b> Space (무적!) · <b>필살</b> Q (게이지 100%)</p>
+      <p><b>일시정지</b> Esc · 선택창에서 1·2·3 키</p>
+      <p>방을 정리하면 <b>정령의 축복</b>을 고르고, 경험치를 모아 <b>레벨 업</b>하면 자동 무기를 얻습니다. 10번째 방의 보스를 쓰러뜨리세요!</p>
+    </div>
+  </div>
+  <div class="credit">에셋: KayKit by Kay Lousberg (CC0) · 엔진: three.js</div>
+</div>
+
+<!-- 캐릭터 선택 -->
+<div id="select" class="screen">
+  <div class="sel-head">영웅을 고르세요</div>
+  <div id="sel-cards" class="cards"></div>
+  <div class="sel-foot">
+    <button class="btn" id="btn-back">뒤로</button>
+    <button class="btn primary" id="btn-go">출발!</button>
+  </div>
+</div>
+
+<!-- 축복/레벨업 선택 -->
+<div id="choice" class="screen modal">
+  <div class="panel">
+    <div class="c-title" id="c-title"></div>
+    <div class="c-sub" id="c-sub"></div>
+    <div id="c-opts" class="opts"></div>
+  </div>
+</div>
+
+<!-- 일시정지 -->
+<div id="pause" class="screen modal">
+  <div class="panel">
+    <div class="c-title">일시정지</div>
+    <div class="c-sub" id="p-stats"></div>
+    <div id="p-list" class="plist"></div>
+    <div class="row center">
+      <button class="btn primary" id="btn-resume">계속하기</button>
+      <button class="btn" id="btn-quit">포기하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 결과 -->
+<div id="result" class="screen modal">
+  <div class="panel">
+    <div class="c-title" id="r-title"></div>
+    <div class="c-sub" id="r-sub"></div>
+    <div id="r-stats" class="stats"></div>
+    <div id="r-boons" class="plist"></div>
+    <div class="row center">
+      <button class="btn primary" id="btn-retry">다시 도전</button>
+      <button class="btn" id="btn-totitle">타이틀로</button>
+    </div>
+  </div>
+</div>
+
+<!-- 터치 조작 -->
+<div id="touch">
+  <div id="touch-left"></div>
+  <div id="stick"><div id="knob"></div></div>
+  <div class="tbtns">
+    <button data-act="cast" class="tb cast">필살</button>
+    <button data-act="special" class="tb special">특수</button>
+    <button data-act="dash" class="tb dash">대시</button>
+    <button data-act="attack" class="tb attack">공격</button>
+  </div>
+  <button data-act="pause" class="tb pausebtn">II</button>
+</div>
+
+<div id="fade"></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
